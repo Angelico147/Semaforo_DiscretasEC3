@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Semáforo – Matemática Discreta</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    /* ===== Estilos generales ===== */
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --accent: #38bdf8;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 55%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* ===== Layout principal ===== */
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .grid {
+        grid-template-columns: 1.2fr 1.1fr;
+        align-items: flex-start;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    /* ===== Semáforo visual ===== */
+    .semaforo-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .poste {
+      background: #020617;
+      border-radius: 22px;
+      padding: 18px 16px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      width: 180px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poste::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(148, 163, 184, 0.16), transparent 55%);
+      pointer-events: none;
+    }
+
+    .luz {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: #020617;
+      border: 3px solid #020617;
+      box-shadow: inset 0 0 16px #000;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .luz::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.2), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .luz.on::after {
+      opacity: 1;
+    }
+
+    .luz-roja.on {
+      background: #f97373;
+      box-shadow: 0 0 18px #fca5a5, inset 0 0 10px #7f1d1d;
+      border-color: #fecaca;
+    }
+
+    .luz-amarilla.on {
+      background: #facc15;
+      box-shadow: 0 0 18px #fde68a, inset 0 0 10px #713f12;
+      border-color: #fef08a;
+    }
+
+    .luz-verde.on {
+      background: #22c55e;
+      box-shadow: 0 0 18px #bbf7d0, inset 0 0 10px #14532d;
+      border-color: #bbf7d0;
+    }
+
+    .palito {
+      width: 22px;
+      height: 80px;
+      background: linear-gradient(to bottom, #111827, #020617);
+      margin-top: 6px;
+      border-radius: 999px;
+    }
+
+    /* ===== Panel de información del estado ===== */
+    .estado-info {
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .estado-actual {
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .booleanos {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.8rem;
+      margin-top: 4px;
+    }
+
+    /* ===== Botones ===== */
+    .botones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: #020617;
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease,
+        box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      background: #020817;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    button.primary {
+      border-color: var(--accent);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    /* ===== Secciones teóricas ===== */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 10px;
+    }
+
+    .chip {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 2px 10px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .teoria-lista {
+      list-style: none;
+      font-size: 0.86rem;
+      display: grid;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .teoria-lista li span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ===== Tabla de estados ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 6px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.8);
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.9);
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .nota {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Semáforo Automatizado</h1>
+      <p>Proyecto web para Matemática Discreta: álgebra de Boole, lógica proposicional y máquina de estados finitos.</p>
+    </header>
+
+    <div class="grid">
+      <!-- ===== COLUMNA IZQUIERDA: SIMULACIÓN ===== -->
+      <section class="card">
+        <h2>Simulación del semáforo</h2>
+        <p>
+          El semáforo recorre los estados <strong>Rojo → Verde → Amarillo → Rojo</strong>
+          como una <strong>máquina de estados finitos</strong>.
+        </p>
+
+        <div class="semaforo-wrapper" style="margin-top: 10px;">
+          <div class="poste">
+            <div id="luz-roja" class="luz luz-roja"></div>
+            <div id="luz-amarilla" class="luz luz-amarilla"></div>
+            <div id="luz-verde" class="luz luz-verde"></div>
+          </div>
+          <div class="palito"></div>
+
+          <div class="estado-info">
+            <div class="badge">
+              <span>Estado actual</span>
+            </div>
+            <div id="estado-nombre" class="estado-actual">–</div>
+            <div id="estado-descripcion"></div>
+            <div id="estado-duracion" class="nota"></div>
+
+            <div class="booleanos" id="estado-booleanos">
+              R = 0, A = 0, V = 0
+            </div>
+          </div>
+
+          <div class="botones">
+            <button class="primary" id="btn-iniciar">Iniciar ciclo</button>
+            <button id="btn-pausar">Pausar</button>
+            <button id="btn-siguiente">Siguiente estado</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== COLUMNA DERECHA: TEORÍA ===== -->
+      <section class="card">
+        <h2>Modelo en Matemática Discreta</h2>
+        <p>
+          El comportamiento del semáforo se puede describir usando
+          <strong>conjuntos</strong>, <strong>lógica proposicional</strong>, 
+          <strong>álgebra de Boole</strong>, <strong>relaciones binarias</strong> 
+          y <strong>teoría de grafos</strong>.
+        </p>
+
+        <div class="chips">
+          <span class="chip">Conjuntos</span>
+          <span class="chip">Lógica proposicional</span>
+          <span class="chip">Álgebra de Boole</span>
+          <span class="chip">Relaciones</span>
+          <span class="chip">Teoría de grafos</span>
+          <span class="chip">MEF</span>
+        </div>
+
+        <ul class="teoria-lista">
+          <li>
+            <span>Conjuntos:</span> 
+            \( L = \{Rojo, Amarillo, Verde\} \), 
+            \( S = \{s_0, s_1, s_2\} \) estados del sistema.
+          </li>
+          <li>
+            <span>Lógica proposicional:</span>
+            R: “Rojo encendido”, A: “Amarillo encendido”, V: “Verde encendido”.
+            Solo una proposición verdadera a la vez.
+          </li>
+          <li>
+            <span>Álgebra de Boole:</span>
+            cada luz es una variable booleana (0 = apagada, 1 = encendida).
+          </li>
+          <li>
+            <span>Relación binaria de transición:</span>
+            \( T = \{(Rojo, Verde), (Verde, Amarillo), (Amarillo, Rojo)\} \).
+          </li>
+          <li>
+            <span>Grafo dirigido:</span>
+            ciclo simple Rojo → Verde → Amarillo → Rojo.
+          </li>
+          <li>
+            <span>Máquina de estados finitos (MEF):</span>
+            cada color es un estado y las flechas son las transiciones con el paso del tiempo.
+          </li>
+        </ul>
+
+        <h2 style="margin-top: 14px;">Tabla de estados (R, A, V)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Significado</th>
+              <th>R</th>
+              <th>A</th>
+              <th>V</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>s₀</td>
+              <td>Rojo (detenerse)</td>
+              <td>1</td>
+              <td>0</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td>s₁</td>
+              <td>Verde (avanzar)</td>
+              <td>0</td>
+              <td>0</td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td>s₂</td>
+              <td>Amarillo (precaución)</td>
+              <td>0</td>
+              <td>1</td>
+              <td>0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="nota">
+          Restricción: nunca deben estar dos luces encendidas a la vez.  
+          Formalmente: solo una combinación (R, A, V) con un 1 en cada estado.
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // LÓGICA DEL SEMÁFORO (JS)
+    // ==============================
+
+    // Cada estado modela las variables booleanas R, A, V.
+    // También puedes usar esto en tu monografía.
+    const estados = [
+      {
+        nombre: "Rojo",
+        R: 1,
+        A: 0,
+        V: 0,
+        descripcion: "Detenerse: los autos deben parar.",
+        duracion: 4000 // milisegundos
+      },
+      {
+        nombre: "Verde",
+        R: 0,
+        A: 0,
+        V: 1,
+        descripcion: "Avanzar: circulación permitida.",
+        duracion: 4000
+      },
+      {
+        nombre: "Amarillo",
+        R: 0,
+        A: 1,
+        V: 0,
+        descripcion: "Precaución: el semáforo está por cambiar a rojo.",
+        duracion: 2000
+      }
+    ];
+
+    let indiceEstado = 0;
+    let temporizador = null;
+    let cicloAutomatico = false;
+
+    // Referencias al DOM
+    const luzRoja = document.getElementById("luz-roja");
+    const luzAmarilla = document.getElementById("luz-amarilla");
+    const luzVerde = document.getElementById("luz-verde");
+
+    const nombreEstadoEl = document.getElementById("estado-nombre");
+    const descEstadoEl = document.getElementById("estado-descripcion");
+    const duracionEstadoEl = document.getElementById("estado-duracion");
+    const boolEstadoEl = document.getElementById("estado-booleanos");
+
+    const btnIniciar = document.getElementById("btn-iniciar");
+    const btnPausar = document.getElementById("btn-pausar");
+    const btnSiguiente = document.getElementById("btn-siguiente");
+
+    function actualizarVista() {
+      const estado = estados[indiceEstado];
+
+      // Apagar todas
+      luzRoja.classList.remove("on");
+      luzAmarilla.classList.remove("on");
+      luzVerde.classList.remove("on");
+
+      // Encender según el estado
+      if (estado.R === 1) luzRoja.classList.add("on");
+      if (estado.A === 1) luzAmarilla.classList.add("on");
+      if (estado.V === 1) luzVerde.classList.add("on");
+
+      // Actualizar textos
+      nombreEstadoEl.textContent = estado.nombre;
+      descEstadoEl.textContent = estado.descripcion;
+      duracionEstadoEl.textContent =
+        "Duración aproximada: " + estado.duracion / 1000 + " s";
+
+      boolEstadoEl.textContent =
+        "R = " + estado.R + ", A = " + estado.A + ", V = " + estado.V;
+    }
+
+    // Avanza al siguiente estado (MEF: transición)
+    function siguienteEstado(manual = false) {
+      indiceEstado = (indiceEstado + 1) % estados.length;
+      actualizarVista();
+
+      // Si el cambio fue manual, no reprogramamos el temporizador
+      if (!manual && cicloAutomatico) {
+        programarSiguiente();
+      }
+    }
+
+    function programarSiguiente() {
+      // Limpia temporizador previo
+      if (temporizador) {
+        clearTimeout(temporizador);
+      }
+      const estado = estados[indiceEstado];
+      temporizador = setTimeout(() => siguienteEstado(false), estado.duracion);
+    }
+
+    function iniciarCiclo() {
+      if (!cicloAutomatico) {
+        cicloAutomatico = true;
+        programarSiguiente();
+      }
+    }
+
+    function pausarCiclo() {
+      cicloAutomatico = false;
+      if (temporizador) {
+        clearTimeout(temporizador);
+        temporizador = null;
+      }
+    }
+
+    // Eventos de los botones
+    btnIniciar.addEventListener("click", () => {
+      iniciarCiclo();
+    });
+
+    btnPausar.addEventListener("click", () => {
+      pausarCiclo();
+    });
+
+    btnSiguiente.addEventListener("click", () => {
+      // Cambio manual de estado
+      pausarCiclo();
+      siguienteEstado(true);
+    });
+
+    // Estado inicial
+    actualizarVista();
+  </script>
+</body>
+</html>
